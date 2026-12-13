@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Conveyor</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%234f46e5'/%3E%3Cpath d='M7 20h18M9 14h6v6H9zM17 11h6v9h-6z' stroke='white' stroke-width='2' fill='none'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7"/><path d="M7 20h18M9 14h6v6H9zM17 11h6v9h-6z"/></svg>
+      <span>Conveyor</span>
+    </div>
+    <nav class="tabs" id="nav">
+      <button data-view="overview" class="active">Overview</button>
+      <button data-view="jobs">Jobs</button>
+      <button data-view="workers">Workers</button>
+      <button data-view="schedules">Schedules</button>
+    </nav>
+    <div class="status" id="status"><span class="dot"></span><span id="status-text">connecting…</span></div>
+  </header>
+
+  <main>
+    <!-- Overview -->
+    <section id="view-overview" class="view active">
+      <div class="cards" id="cards"></div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Throughput</h2>
+          <div class="legend"><span class="sw ok"></span>succeeded <span class="sw bad"></span>failed attempts <span class="muted">· per minute, last hour</span></div>
+        </div>
+        <div id="chart" class="chart"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>Queues</h2></div>
+        <table class="table">
+          <thead><tr>
+            <th>Queue</th><th class="num">Ready</th><th class="num">Scheduled</th><th class="num">Running</th>
+            <th class="num">Succeeded</th><th class="num">Dead</th><th class="num">Latency</th><th></th>
+          </tr></thead>
+          <tbody id="queues"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Jobs -->
+    <section id="view-jobs" class="view">
+      <div class="panel">
+        <div class="panel-head">
+          <div class="chips" id="state-filter">
+            <button data-state="" class="active">All</button>
+            <button data-state="pending">Pending</button>
+            <button data-state="running">Running</button>
+            <button data-state="succeeded">Succeeded</button>
+            <button data-state="dead">Dead</button>
+            <button data-state="cancelled">Cancelled</button>
+          </div>
+          <div class="filters">
+            <select id="queue-filter"><option value="">All queues</option></select>
+            <button class="btn" id="enqueue-btn">+ Enqueue job</button>
+          </div>
+        </div>
+        <table class="table clickable">
+          <thead><tr>
+            <th>ID</th><th>Type</th><th>Queue</th><th>State</th><th class="num">Attempts</th>
+            <th>Run at</th><th>Last error</th>
+          </tr></thead>
+          <tbody id="jobs"></tbody>
+        </table>
+        <div class="pager"><button class="btn ghost" id="more">Load more</button></div>
+      </div>
+    </section>
+
+    <!-- Workers -->
+    <section id="view-workers" class="view">
+      <div class="panel">
+        <div class="panel-head"><h2>Online workers</h2><span class="muted">heartbeat in the last 30 s</span></div>
+        <table class="table">
+          <thead><tr>
+            <th>Worker</th><th>Host</th><th>Queues</th><th class="num">Busy</th><th class="num">Processed</th>
+            <th>Up since</th><th>Last seen</th>
+          </tr></thead>
+          <tbody id="workers"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Schedules -->
+    <section id="view-schedules" class="view">
+      <div class="panel">
+        <div class="panel-head"><h2>Recurring jobs</h2><span class="muted">create with PUT /api/v1/schedules/{name}</span></div>
+        <table class="table">
+          <thead><tr>
+            <th>Name</th><th>Cron</th><th>Job type</th><th>Queue</th><th>Last run</th><th>Next run</th><th></th>
+          </tr></thead>
+          <tbody id="schedules"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Job detail drawer -->
+  <aside class="drawer" id="drawer" aria-hidden="true">
+    <div class="drawer-head">
+      <h2 id="drawer-title">Job</h2>
+      <button class="icon" id="drawer-close" aria-label="Close">✕</button>
+    </div>
+    <div class="drawer-body" id="drawer-body"></div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <!-- Enqueue dialog -->
+  <dialog id="enqueue-dialog">
+    <form method="dialog" id="enqueue-form">
+      <h2>Enqueue a job</h2>
+      <label>Type <input name="type" required placeholder="email.send"></label>
+      <label>Queue <input name="queue" value="default"></label>
+      <label>Payload (JSON) <textarea name="payload" rows="5">{"to": "ada@example.com", "subject": "Hello"}</textarea></label>
+      <div class="row">
+        <label>Priority <input name="priority" type="number" value="0"></label>
+        <label>Delay (s) <input name="delay_seconds" type="number" value="0" min="0"></label>
+        <label>Max attempts <input name="max_attempts" type="number" value="5" min="1"></label>
+      </div>
+      <p class="error" id="enqueue-error"></p>
+      <div class="actions">
+        <button class="btn ghost" value="cancel" formnovalidate>Cancel</button>
+        <button class="btn" value="ok" id="enqueue-submit">Enqueue</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>
